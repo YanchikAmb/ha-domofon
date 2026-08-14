@@ -23,13 +23,17 @@
       },
       "devices": {
         "title": "Camera and users",
+        "description": "Camera, notify and users can be set later in integration options.",
         "data": {
           "camera_entity": "Panel camera",
-          "notify_entity": "Tablet Companion notify",
-          "media_player_pc": "PC media player (optional)",
+          "notify_entity": "Tablet notify",
+          "media_player_pc": "PC media player",
           "pc_user_id": "PC Home Assistant user",
           "tablet_user_id": "Tablet Home Assistant user",
           "access_map": "Access names, UserID:Name comma-separated"
+        },
+        "data_description": {
+          "notify_entity": "Companion service, e.g. notify.mobile_app_tablet"
         }
       }
     },

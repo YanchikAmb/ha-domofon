@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -29,6 +30,8 @@ from .const import (
     DOMAIN,
 )
 
+_LOGGER = logging.getLogger(__name__)
+
 
 def _default_ha_host(hass: HomeAssistant) -> str:
     url = str(hass.config.internal_url or "")
@@ -39,6 +42,55 @@ def _default_ha_host(hass: HomeAssistant) -> str:
 def _default_public(hass: HomeAssistant) -> str:
     url = str(hass.config.external_url or hass.config.internal_url or "")
     return url.replace("http://", "").replace("https://", "").split("/")[0]
+
+
+def _notify_selector(hass: HomeAssistant):
+    """notify — сервис, не entity; EntitySelector(domain=notify) роняет мастер."""
+    names = sorted((hass.services.async_services().get("notify") or {}).keys())
+    options = [
+        {"value": f"notify.{name}", "label": f"notify.{name}"}
+        for name in names
+        if name not in {"notify", "persistent_notification", "send_message"}
+    ]
+    if options:
+        return selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options,
+                custom_value=True,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        )
+    return selector.TextSelector()
+
+
+def _devices_schema(hass: HomeAssistant) -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(CONF_CAMERA): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="camera")
+            ),
+            vol.Optional(CONF_NOTIFY): _notify_selector(hass),
+            vol.Optional(CONF_MEDIA_PC): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="media_player")
+            ),
+            vol.Optional(CONF_PC_USER): selector.UserSelector(),
+            vol.Optional(CONF_TABLET_USER): selector.UserSelector(),
+            vol.Optional(CONF_ACCESS_MAP, default="99:Антон, 101:HA / удалённо"): str,
+        }
+    )
+
+
+def _devices_schema_text() -> vol.Schema:
+    return vol.Schema(
+        {
+            vol.Optional(CONF_CAMERA): str,
+            vol.Optional(CONF_NOTIFY): str,
+            vol.Optional(CONF_MEDIA_PC): str,
+            vol.Optional(CONF_PC_USER): str,
+            vol.Optional(CONF_TABLET_USER): str,
+            vol.Optional(CONF_ACCESS_MAP, default="99:Антон, 101:HA / удалённо"): str,
+        }
+    )
 
 
 class DomofonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -98,29 +150,12 @@ class DomofonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._data.update(user_input)
             return self.async_create_entry(title=self._data[CONF_SITE_NAME], data=self._data)
-        return self.async_show_form(
-            step_id="devices",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_CAMERA): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="camera")
-                    ),
-                    vol.Required(CONF_NOTIFY): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="notify")
-                    ),
-                    vol.Optional(CONF_MEDIA_PC): selector.EntitySelector(
-                        selector.EntitySelectorConfig(domain="media_player")
-                    ),
-                    vol.Required(CONF_PC_USER): selector.UserSelector(
-                        selector.UserSelectorConfig()
-                    ),
-                    vol.Required(CONF_TABLET_USER): selector.UserSelector(
-                        selector.UserSelectorConfig()
-                    ),
-                    vol.Optional(CONF_ACCESS_MAP, default="99:Антон, 101:HA / удалённо"): str,
-                }
-            ),
-        )
+        try:
+            schema = _devices_schema(self.hass)
+        except Exception:
+            _LOGGER.exception("devices selector schema failed")
+            schema = _devices_schema_text()
+        return self.async_show_form(step_id="devices", data_schema=schema)
 
     @staticmethod
     @callback

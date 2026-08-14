@@ -24,13 +24,17 @@
       },
       "devices": {
         "title": "Камера и кто отвечает",
+        "description": "Камеру, notify и пользователей можно указать позже в настройках интеграции.",
         "data": {
           "camera_entity": "Камера панели",
-          "notify_entity": "Notify планшета (Companion)",
-          "media_player_pc": "Колонка ПК (Browser Mod), необязательно",
+          "notify_entity": "Notify планшета",
+          "media_player_pc": "Колонка ПК (Browser Mod)",
           "pc_user_id": "Пользователь ПК (admin)",
           "tablet_user_id": "Пользователь планшета",
           "access_map": "Имена проходов, UserID:Имя через запятую"
+        },
+        "data_description": {
+          "notify_entity": "Сервис Companion, например notify.mobile_app_tablet"
         }
       }
     },
