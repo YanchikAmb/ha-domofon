@@ -1,0 +1,8 @@
+{
+  "services": {
+    "unlock": "mdi:door-open",
+    "unlock_keep_call": "mdi:door-open",
+    "hangup": "mdi:phone-hangup",
+    "simulate_call": "mdi:phone-incoming"
+  }
+}

@@ -1,0 +1,12 @@
+unlock:
+  name: Открыть дверь
+  description: Открывает дверь панели CGI и сбрасывает SIP-вызов через AMI.
+unlock_keep_call:
+  name: Открыть дверь без сброса
+  description: Открывает дверь, разговор не рвёт.
+hangup:
+  name: Сбросить вызов
+  description: Останавливает рингтон/notify и делает AMI hangup.
+simulate_call:
+  name: Тест вызова
+  description: Имитирует входящий звонок без панели (проверка UI).

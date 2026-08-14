@@ -1,0 +1,58 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Панель домофона",
+        "description": "Сначала поставьте Asterisk, SIP Core и Dahua. Здесь — IP панели и учётка CGI.",
+        "data": {
+          "site_name": "Имя объекта",
+          "panel_host": "IP панели",
+          "panel_user": "Логин панели",
+          "panel_password": "Пароль панели"
+        }
+      },
+      "sip": {
+        "title": "SIP / Asterisk",
+        "description": "Пароли должны совпасть с auto_add Asterisk и SIP на панели (8001).",
+        "data": {
+          "ha_host": "Внутренний IP Home Assistant",
+          "public_host": "Публичный hostname (для wss://…/sip/ws)",
+          "sip_password": "Пароль softphone 100/105",
+          "panel_sip_password": "SIP-пароль панели 8001",
+          "ami_password": "Пароль AMI"
+        }
+      },
+      "devices": {
+        "title": "Камера и кто отвечает",
+        "data": {
+          "camera_entity": "Камера панели",
+          "notify_entity": "Notify планшета (Companion)",
+          "media_player_pc": "Колонка ПК (Browser Mod), необязательно",
+          "pc_user_id": "Пользователь ПК (admin)",
+          "tablet_user_id": "Пользователь планшета",
+          "access_map": "Имена проходов, UserID:Имя через запятую"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Панель не ответила (проверьте IP, логин, пароль, digest CGI)"
+    },
+    "abort": {
+      "single_instance_allowed": "Домофон уже настроен",
+      "already_configured": "Эта панель уже добавлена"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Домофон",
+        "data": {
+          "panel_host": "IP панели",
+          "panel_user": "Логин",
+          "panel_password": "Пароль",
+          "access_map": "Имена проходов"
+        }
+      }
+    }
+  }
+}

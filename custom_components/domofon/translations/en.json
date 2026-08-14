@@ -1,0 +1,57 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Intercom panel",
+        "description": "Install Asterisk, SIP Core and Dahua first. Enter the panel CGI credentials.",
+        "data": {
+          "site_name": "Site name",
+          "panel_host": "Panel IP",
+          "panel_user": "Panel username",
+          "panel_password": "Panel password"
+        }
+      },
+      "sip": {
+        "title": "SIP / Asterisk",
+        "data": {
+          "ha_host": "Home Assistant LAN IP",
+          "public_host": "Public hostname for wss://…/sip/ws",
+          "sip_password": "Softphone 100/105 password",
+          "panel_sip_password": "Panel SIP 8001 password",
+          "ami_password": "AMI password"
+        }
+      },
+      "devices": {
+        "title": "Camera and users",
+        "data": {
+          "camera_entity": "Panel camera",
+          "notify_entity": "Tablet Companion notify",
+          "media_player_pc": "PC media player (optional)",
+          "pc_user_id": "PC Home Assistant user",
+          "tablet_user_id": "Tablet Home Assistant user",
+          "access_map": "Access names, UserID:Name comma-separated"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Panel did not respond"
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured",
+      "already_configured": "This panel is already configured"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Intercom",
+        "data": {
+          "panel_host": "Panel IP",
+          "panel_user": "Username",
+          "panel_password": "Password",
+          "access_map": "Access names"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+type: vertical-stack
+cards:
+  - type: entities
+    title: Домофон
+    show_header_toggle: false
+    entities:
+      - entity: binary_sensor.domofon_door
+        name: Дверь
+      - entity: sensor.domofon_last_user
+        name: Кто последний
+      - entity: sensor.domofon_access_log
+        name: Последний проход
+      - type: button
+        name: Открыть дверь
+        icon: mdi:door-open
+        tap_action:
+          action: call-service
+          service: domofon.unlock
+  - type: markdown
+    content: >-
+      {% set rows = state_attr('sensor.domofon_access_log', 'entries') or [] %}
+      **Проходы**
+      {% if rows %}
+      {% for e in rows[:12] %}
+      - {{ e.time }} — **{{ e.who }}** · {{ e.method }}{% if e.ok == false %} (отказ){% endif %}
+      {% endfor %}
+      {% else %}
+      Пока пусто.
+      {% endif %}
