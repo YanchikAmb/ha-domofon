@@ -38,7 +38,8 @@
       }
     },
     "error": {
-      "cannot_connect": "Panel did not respond"
+      "cannot_connect": "Panel did not respond",
+      "step_failed": "{error}"
     },
     "abort": {
       "single_instance_allowed": "Already configured",

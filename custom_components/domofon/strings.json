@@ -34,12 +34,17 @@
           "access_map": "Имена проходов, UserID:Имя через запятую"
         },
         "data_description": {
-          "notify_entity": "Сервис Companion, например notify.mobile_app_tablet"
+          "camera_entity": "Например camera.asi_main",
+          "notify_entity": "Например notify.mobile_app_tablet",
+          "media_player_pc": "Например media_player.browser_mod_xxx",
+          "pc_user_id": "ID пользователя HA (Настройки → Пользователи)",
+          "tablet_user_id": "ID пользователя планшета"
         }
       }
     },
     "error": {
-      "cannot_connect": "Панель не ответила (проверьте IP, логин, пароль, digest CGI)"
+      "cannot_connect": "Панель не ответила (проверьте IP, логин, пароль, digest CGI)",
+      "step_failed": "{error}"
     },
     "abort": {
       "single_instance_allowed": "Домофон уже настроен",

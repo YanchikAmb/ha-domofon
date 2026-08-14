@@ -8,7 +8,6 @@ from typing import Any
 import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import selector
 
 from .cgi import get_door_open
 from .const import (
@@ -44,43 +43,21 @@ def _default_public(hass: HomeAssistant) -> str:
     return url.replace("http://", "").replace("https://", "").split("/")[0]
 
 
-def _notify_selector(hass: HomeAssistant):
-    """notify — сервис, не entity; EntitySelector(domain=notify) роняет мастер."""
-    names = sorted((hass.services.async_services().get("notify") or {}).keys())
-    options = [
-        {"value": f"notify.{name}", "label": f"notify.{name}"}
-        for name in names
-        if name not in {"notify", "persistent_notification", "send_message"}
-    ]
-    if options:
-        return selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=options,
-                custom_value=True,
-                mode=selector.SelectSelectorMode.DROPDOWN,
-            )
-        )
-    return selector.TextSelector()
-
-
-def _devices_schema(hass: HomeAssistant) -> vol.Schema:
+def _sip_schema(hass: HomeAssistant) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Optional(CONF_CAMERA): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="camera")
-            ),
-            vol.Optional(CONF_NOTIFY): _notify_selector(hass),
-            vol.Optional(CONF_MEDIA_PC): selector.EntitySelector(
-                selector.EntitySelectorConfig(domain="media_player")
-            ),
-            vol.Optional(CONF_PC_USER): selector.UserSelector(),
-            vol.Optional(CONF_TABLET_USER): selector.UserSelector(),
-            vol.Optional(CONF_ACCESS_MAP, default="99:Антон, 101:HA / удалённо"): str,
+            vol.Required(CONF_HA_HOST, default=_default_ha_host(hass)): str,
+            vol.Required(CONF_PUBLIC_HOST, default=_default_public(hass)): str,
+            vol.Required(CONF_SIP_PASSWORD): str,
+            vol.Required(CONF_PANEL_SIP_PASSWORD): str,
+            vol.Required(CONF_AMI_PASSWORD): str,
         }
     )
 
 
-def _devices_schema_text() -> vol.Schema:
+def _devices_schema() -> vol.Schema:
+    # Только строки: селекторы entity/user на этом шаге давали 500 и
+    # HA показывал «Unknown error occurred» ещё на экране SIP.
     return vol.Schema(
         {
             vol.Optional(CONF_CAMERA): str,
@@ -99,23 +76,36 @@ class DomofonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
 
+    def _err(self, err: BaseException) -> dict[str, str]:
+        _LOGGER.exception("config flow failed")
+        return {"base": "step_failed"}
+
+    def _placeholders(self, err: BaseException) -> dict[str, str]:
+        return {"error": f"{type(err).__name__}: {err}"}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         if self._async_current_entries():
             return self.async_abort(reason="single_instance_allowed")
         errors: dict[str, str] = {}
+        placeholders: dict[str, str] | None = None
         if user_input is not None:
-            opened = await get_door_open(
-                user_input[CONF_PANEL_HOST],
-                user_input[CONF_PANEL_USER],
-                user_input[CONF_PANEL_PASSWORD],
-            )
-            if opened is None:
-                errors["base"] = "cannot_connect"
+            try:
+                opened = await get_door_open(
+                    user_input[CONF_PANEL_HOST],
+                    user_input[CONF_PANEL_USER],
+                    user_input[CONF_PANEL_PASSWORD],
+                )
+            except Exception as err:
+                errors = self._err(err)
+                placeholders = self._placeholders(err)
             else:
-                await self.async_set_unique_id(user_input[CONF_PANEL_HOST])
-                self._abort_if_unique_id_configured()
-                self._data.update(user_input)
-                return await self.async_step_sip()
+                if opened is None:
+                    errors["base"] = "cannot_connect"
+                else:
+                    await self.async_set_unique_id(user_input[CONF_PANEL_HOST])
+                    self._abort_if_unique_id_configured()
+                    self._data.update(user_input)
+                    return await self.async_step_sip()
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
@@ -127,35 +117,30 @@ class DomofonConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 }
             ),
             errors=errors,
+            description_placeholders=placeholders,
         )
 
     async def async_step_sip(self, user_input: dict[str, Any] | None = None):
         if user_input is not None:
             self._data.update(user_input)
-            return await self.async_step_devices()
-        return self.async_show_form(
-            step_id="sip",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_HA_HOST, default=_default_ha_host(self.hass)): str,
-                    vol.Required(CONF_PUBLIC_HOST, default=_default_public(self.hass)): str,
-                    vol.Required(CONF_SIP_PASSWORD): str,
-                    vol.Required(CONF_PANEL_SIP_PASSWORD): str,
-                    vol.Required(CONF_AMI_PASSWORD): str,
-                }
-            ),
-        )
+            try:
+                return await self.async_step_devices()
+            except Exception as err:
+                return self.async_show_form(
+                    step_id="sip",
+                    data_schema=_sip_schema(self.hass),
+                    errors=self._err(err),
+                    description_placeholders=self._placeholders(err),
+                )
+        return self.async_show_form(step_id="sip", data_schema=_sip_schema(self.hass))
 
     async def async_step_devices(self, user_input: dict[str, Any] | None = None):
         if user_input is not None:
             self._data.update(user_input)
-            return self.async_create_entry(title=self._data[CONF_SITE_NAME], data=self._data)
-        try:
-            schema = _devices_schema(self.hass)
-        except Exception:
-            _LOGGER.exception("devices selector schema failed")
-            schema = _devices_schema_text()
-        return self.async_show_form(step_id="devices", data_schema=schema)
+            return self.async_create_entry(
+                title=self._data[CONF_SITE_NAME], data=self._data
+            )
+        return self.async_show_form(step_id="devices", data_schema=_devices_schema())
 
     @staticmethod
     @callback
