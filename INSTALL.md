@@ -5,7 +5,7 @@
 ## 1. Сначала вручную (интеграция это не ставит)
 
 1. HTTPS на HA (домен + сертификат).
-2. Add-on **Asterisk** (TECH7Fox, репозиторий `https://github.com/TECH7Fox/asterisk-hass-addons`): Start, **auto_add**, пароль AMI.
+2. Add-on **Asterisk** (TECH7Fox): Configuration — `ami_password`, `auto_add: true`, `auto_add_secret`, `video_support: false`, сертификат из `/ssl/`. Start. Нужны номера **100** и **105** (auto_add по person). Подробно в README.
 3. Add-on **NGINX SSL proxy**: домен, `customize.active: true`.
 4. HACS: **SIP Core**, **Dahua** (rroller). По желанию Browser Mod.
 5. Dahua: добавить панель, должна быть камера.

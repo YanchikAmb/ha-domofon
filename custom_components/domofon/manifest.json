@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com/YanchikAmb/ha-domofon/issues",
   "loggers": ["custom_components.domofon"],
   "requirements": ["httpx"],
-  "version": "1.0.3"
+  "version": "1.0.4"
 }

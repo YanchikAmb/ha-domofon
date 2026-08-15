@@ -35,18 +35,82 @@
 
 ---
 
-## Asterisk — как поставить
+## Asterisk — установка и настройки
 
-1. Supervisor → Add-on Store → три точки → **Repositories** → добавь  
+Интеграция **не меняет** вкладку Configuration аддона. Её заполняешь ты. Потом Домофон допишет dialplan в `custom/`.
+
+### 1. Поставить аддон
+
+1. Supervisor → Add-on Store → три точки → **Repositories**  
    `https://github.com/TECH7Fox/asterisk-hass-addons`
-2. Установи **Asterisk**, запусти.
-3. В options аддона включи **auto_add** (автосоздание softphone 100, 105 и т.д.).
-4. Запомни пароль auto_add — его же впишешь в мастере Домофона как «пароль softphone 100/105».
-5. Задай пароль **AMI** (пользователь обычно `admin`) — тот же в мастере.
-6. Аддон должен быть **запущен** до добавления интеграции Домофон.
+2. Install **Asterisk** (TECH7Fox). Не путать с другими PBX.
+3. Открой **Configuration** и сохрани так:
 
-Интеграция сама допишет в `custom/` аддона: `extensions.conf`, `pjsip` панели 8001, `manager.conf`, `http.conf` (порт 8090).  
-Если папки аддона нет — файлы окажутся в `/config/asterisk_domofon`, их нужно скопировать в Asterisk вручную.
+```yaml
+ami_password: AmiSecret123        # свой пароль, тот же в мастере Домофона
+auto_add: true
+auto_add_secret: HaSipSecret123   # пароль трубок 100/105, тот же в мастере
+video_support: false
+register_ingress_entry: true
+generate_ssl_cert: false          # true только если в /ssl нет сертификата
+certfile: fullchain.pem
+keyfile: privkey.pem
+mailbox: false
+log_level: info
+```
+
+| Поле | Нужно для Домофона |
+|---|---|
+| **ami_password** | обязательно. Пользователь AMI = `admin`, порт `5038`. Сброс вызова идёт через AMI |
+| **auto_add** | `true`. Для каждого **person** в HA создаётся SIP-номер с 100, 101, 102… |
+| **auto_add_secret** | один пароль на все auto_add-трубки. В мастере — «пароль softphone 100/105» |
+| **video_support** | `false`. Картинка с камеры Dahua, не SIP-видео |
+| **generate_ssl_cert** | `false`, если сертификат уже лежит в `/ssl/` (Let's Encrypt / NGINX). Иначе `true` |
+| **certfile / keyfile** | `fullchain.pem` и `privkey.pem` из `/ssl/` |
+
+Остальное (mailbox, sounds) не нужно.
+
+4. **Start** аддона. Он в host-сети: панель стучится на **IP HA, UDP 5060**.
+
+### 2. Номера, которые ждёт Домофон
+
+Dialplan звонит на **100 (ПК) и 105 (планшет)**. Они должны существовать.
+
+`auto_add` нумерует **person** по порядку: первый = 100, второй = 101, … шестой = 105.
+
+- Если person мало, **105 не появится** — планшет не зазвонит по SIP.
+- Кто какой номер: файл  
+  `/addon_configs/<id>_asterisk/asterisk/default/pjsip_default.conf`  
+  (или `sip_default.conf`).
+
+Нужны person в HA хотя бы на ПК и на планшет; чтобы был номер 105 — шесть person либо поправь соответствие в том файле. Пароль у 100 и 105 = `auto_add_secret`.
+
+Панель **8001** auto_add не создаёт — её пропишет интеграция.
+
+### 3. Что Домофон пишет сам (после мастера)
+
+В `/addon_configs/<id>_asterisk/asterisk/custom/`:
+
+| Файл | Содержание |
+|---|---|
+| `extensions.conf` | вход **9901** → webhook + `Dial(PJSIP/100&PJSIP/105)` |
+| `pjsip_custom.conf` | endpoint панели **8001** |
+| `manager.conf` | AMI `admin` + твой `ami_password` |
+| `http.conf` | HTTP/WSS на **8090** (NGINX `/sip/` → сюда) |
+
+Если папки аддона нет — копия в `/config/asterisk_domofon`, копируй в `custom/` руками.
+
+**После мастера обязателен рестарт аддона Asterisk** (custom подхватывается на старте). Потом рестарт NGINX SSL proxy.
+
+### 4. Проверка
+
+В аддоне Asterisk → STDIN / CLI:
+
+```text
+pjsip show endpoints
+```
+
+Должны быть **100**, **105**, **8001**. 100 и 105 — `Avail` когда SIP Core открыт под теми пользователями HA. 8001 — `Avail`, когда панель зарегистрировалась.
 
 ---
 
@@ -105,7 +169,7 @@ customize:
 
 1. HACS → три точки → **Custom repositories**
 2. URL: `https://github.com/YanchikAmb/ha-domofon`, категория **Integration**
-3. HACS → Integrations → **Домофон** → Download (бери последний релиз, сейчас 1.0.3+)
+3. HACS → Integrations → **Домофон** → Download (бери последний релиз, сейчас 1.0.4+)
 4. Рестарт Home Assistant
 5. Настройки → Устройства и службы → Добавить интеграцию → **Домофон**
 
