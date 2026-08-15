@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Панель домофона",
-        "description": "Сначала поставьте Asterisk, SIP Core и Dahua. Здесь — IP панели и учётка CGI.",
+        "description": "Домофон не ставит Asterisk, SIP Core, Dahua и NGINX. Они должны уже работать. Здесь — IP панели и учётка CGI.",
         "data": {
           "site_name": "Имя объекта",
           "panel_host": "IP панели",
@@ -13,7 +13,7 @@
       },
       "sip": {
         "title": "SIP / Asterisk",
-        "description": "Пароли должны совпасть с auto_add Asterisk и SIP на панели (8001).",
+        "description": "Аддон Asterisk (TECH7Fox) уже должен быть запущен, auto_add включён. Пароли = auto_add и SIP панели 8001.",
         "data": {
           "ha_host": "Внутренний IP Home Assistant",
           "public_host": "Публичный hostname (для wss://…/sip/ws)",

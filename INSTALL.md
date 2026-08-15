@@ -1,16 +1,25 @@
 # Установка
 
-Ставить через **HACS** (custom repository), не копировать папки руками.
+Полная инструкция — в [README](README.md). Здесь порядок без лишнего.
 
-Репозиторий: https://github.com/YanchikAmb/ha-domofon
+## 1. Сначала вручную (интеграция это не ставит)
 
-1. HACS → Custom repositories → URL репозитория, категория Integration.
-2. Download **Домофон** → рестарт HA.
-3. Настройки → Добавить интеграцию → **Домофон**.
-4. Заранее: Asterisk (TECH7Fox, auto_add), NGINX SSL (`customize.active`), SIP Core, Dahua (rroller), пользователи ПК и планшета.
+1. HTTPS на HA (домен + сертификат).
+2. Add-on **Asterisk** (TECH7Fox, репозиторий `https://github.com/TECH7Fox/asterisk-hass-addons`): Start, **auto_add**, пароль AMI.
+3. Add-on **NGINX SSL proxy**: домен, `customize.active: true`.
+4. HACS: **SIP Core**, **Dahua** (rroller). По желанию Browser Mod.
+5. Dahua: добавить панель, должна быть камера.
+6. Пользователи HA для ПК (браузер) и планшета (Companion).
+7. На панели: SIP-сервер = IP HA, номер **8001**, вызов на **9901**.
 
-Панель: SIP-сервер = IP HA, номер 8001, звонит на 9901.
+## 2. Потом Домофон
 
-Карточка проходов: `examples/lovelace.yaml`. Overview интеграция не меняет.
+HACS → Custom repositories → `https://github.com/YanchikAmb/ha-domofon` → Integration → Download → рестарт → Добавить интеграцию **Домофон**.
 
-Если объект уже работает на yaml-пакете `conf/domofon.yaml` — интеграцию **не включать**, будет двойной webhook.
+Пароли в мастере = auto_add Asterisk, SIP 8001 на панели, AMI.
+
+После мастера: рестарт NGINX SSL proxy (подхватит `/share/nginx_proxy_default_sip.conf`).
+
+Карточка проходов: `examples/lovelace.yaml`. Overview не меняется.
+
+Если объект уже на yaml-пакете `conf/domofon.yaml` — интеграцию не включать (двойной webhook).

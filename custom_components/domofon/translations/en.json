@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Intercom panel",
-        "description": "Install Asterisk, SIP Core and Dahua first. Enter the panel CGI credentials.",
+        "description": "This integration does not install Asterisk, SIP Core, Dahua or NGINX. They must already be running. Enter the panel CGI credentials.",
         "data": {
           "site_name": "Site name",
           "panel_host": "Panel IP",
